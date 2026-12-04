@@ -1,5 +1,6 @@
 """Measure owned repositories and render the public profile card."""
 
+import html
 import json
 import os
 import shlex
@@ -7,18 +8,21 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
+import xml.etree.ElementTree as ET
 
 from expertbr.analytics import History, portfolio, scan_project
 from expertbr.models import normalize, repository
 from expertbr.publish import update_readme_bytes
-from expertbr.render import THEMES, render_card
+from expertbr.render import render_card
 from expertbr.si import display
 from expertbr.sources import SourceError, git_environment
 
 OWNER = "ExpertXDA"
 EXPERTSI_URL = "https://github.com/ExpertXDA/ExpertBr/blob/main/docs/EXPERTSI.md"
-BAR_DIR = Path("expertbr/bars")
-BAR_WIDTH = 176
+CARD_WIDTH = 640
+PROJECT_LIMIT = 20
+PROJECT_HEIGHT = 35
+BRIDGE_NOTE = "Br (Bridge) is based on ExpertBridge 3.0.0’s estimated 90,000 lines."
 PRIVATE_NAMES = {"ExpertMagic", "ExpertChat", "ExpertTowns", "flash-speedrun"}
 
 
@@ -91,57 +95,101 @@ def public_index(projects):
     return "\n".join(f"- {project_label(project)}" for project in projects if "link" in project) + "\n"
 
 
-def project_bar_path(rank):
-    return BAR_DIR / f"project-{rank:02d}.svg"
+def card_layout(svg, view):
+    canvas = ET.fromstring(svg)
+    height = int(canvas.attrib["height"])
+    content = canvas.find(".//{*}g[@font-family]")
+    text = content.findall("{*}text")
+    subtitle = int(text[1].attrib["y"])
+    tracks = content.findall("{*}rect")[::2]
+    starts = [int(track.attrib["y"]) - 18 for track in tracks]
+    projects = view["projects"][:PROJECT_LIMIT]
+    if len(starts) != len(projects) or any(b - a != PROJECT_HEIGHT for a, b in zip(starts, starts[1:])):
+        raise RuntimeError("The ExpertBr renderer changed the project row layout")
+
+    totals = view["summary"]
+    parts = [
+        ("title", 0, subtitle - 15, "ExpertXDA · Codebase", None),
+        ("bridge", subtitle - 15, subtitle + 12, BRIDGE_NOTE, f"{EXPERTSI_URL}#where-br-comes-from"),
+        ("totals", subtitle + 12, starts[0] if starts else height,
+         f"{display(totals['lines'])}, {totals['lines']:,} lines, {totals['projects']} projects", None),
+    ]
+    for rank, (project, start) in enumerate(zip(projects, starts), 1):
+        parts.append((f"project-{rank:02d}", start, start + PROJECT_HEIGHT,
+                      f"{project['name']} · {display(project['lines'])}", project.get("link")))
+    if starts:
+        parts.append(("footer", starts[-1] + PROJECT_HEIGHT, height, "Physical lines · ExpertSI/1", None))
+    return parts
 
 
-def project_bar_svg(lines, maximum, rank):
-    light = THEMES["github-light"]
-    dark = THEMES["github-dark"]
-    color_index = 4 + (rank - 1) % (len(light) - 4)
-    fill_width = max(1.0, BAR_WIDTH * lines / maximum) if lines else 0
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{BAR_WIDTH}" height="8" viewBox="0 0 {BAR_WIDTH} 8">'
-        '<style>@media (prefers-color-scheme: dark) {'
-        f'.track{{fill:{dark[3]}}}.fill{{fill:{dark[color_index]}}}'
-        '}</style>'
-        f'<rect class="track" y="1" width="{BAR_WIDTH}" height="6" rx="3" fill="{light[3]}"/>'
-        f'<rect class="fill" y="1" width="{fill_width:.3f}" height="6" rx="3" fill="{light[color_index]}"/>'
-        '</svg>\n'
+def slice_card(svg, start, end):
+    canvas = ET.fromstring(svg)
+    width = canvas.attrib["width"]
+    height = end - start
+    canvas.set("height", str(height))
+    canvas.set("viewBox", f"0 {start} {width} {height}")
+    canvas.set("preserveAspectRatio", "none")
+    content = canvas.find(".//{*}g[@font-family]")
+    for item in list(content):
+        position = item.get("y")
+        if position is None:
+            position = item.attrib["d"].split()[2]
+        if not start <= float(position) < end:
+            content.remove(item)
+    return ET.tostring(canvas, encoding="unicode") + "\n"
+
+
+def picture(name, height, label, link):
+    alt = html.escape(label, quote=True)
+    dark = f"expertbr/parts/{name}-dark.svg"
+    light = f"expertbr/parts/{name}-light.svg"
+    image = (
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
+        f'<img src="{light}" width="{CARD_WIDTH}" height="{height}" align="top" alt="{alt}"></picture>'
     )
+    return f'<a href="{html.escape(link, quote=True)}">{image}</a>' if link else image
 
 
-def render_project_bars(projects):
-    BAR_DIR.mkdir(parents=True, exist_ok=True)
-    maximum = max((project["lines"] for project in projects), default=0) or 1
+def render_profile_assets(view):
+    ET.register_namespace("", "http://www.w3.org/2000/svg")
+    directory = Path("expertbr/parts")
+    directory.mkdir(parents=True, exist_ok=True)
     current = set()
-    for rank, project in enumerate(projects, 1):
-        path = project_bar_path(rank)
-        path.write_text(project_bar_svg(project["lines"], maximum, rank), encoding="utf-8", newline="\n")
-        current.add(path)
-    for path in BAR_DIR.glob("project-*.svg"):
-        if path not in current and path.stem.removeprefix("project-").isdigit():
+    parts = None
+    for theme in ("light", "dark"):
+        svg = render_card(view, "overview", {
+            "theme": f"github-{theme}", "title": "ExpertXDA · Codebase", "subtitle": BRIDGE_NOTE,
+            "width": CARD_WIDTH, "padding": 24, "gap": 8, "limit": PROJECT_LIMIT,
+            "sections": ["hero", "metrics", "projects"], "metrics": ["lines", "projects"],
+        })
+        Path(f"expertbr/overview-{theme}.svg").write_text(svg, encoding="utf-8", newline="\n")
+        layout = card_layout(svg, view)
+        if parts is not None and layout != parts:
+            raise RuntimeError("Light and dark cards have different geometry")
+        parts = layout
+        for name, start, end, _, _ in parts:
+            file = directory / f"{name}-{theme}.svg"
+            file.write_text(slice_card(svg, start, end), encoding="utf-8", newline="\n")
+            current.add(file)
+
+    for path in directory.glob("*.svg"):
+        if path not in current:
             path.unlink()
+    for path in Path("expertbr/bars").glob("project-*.svg"):
+        if path.stem.removeprefix("project-").isdigit():
+            path.unlink()
+    return parts
 
 
-def profile_block(projects):
-    picture = (
-        '<picture>\n'
-        '  <source media="(prefers-color-scheme: dark)" srcset="expertbr/overview-dark.svg">\n'
-        '  <img alt="ExpertXDA project totals measured by ExpertBr" src="expertbr/overview-light.svg">\n'
-        '</picture>'
-    )
-    explanation = (
-        "[**Br (Bridge)** comes from the original estimate of ExpertBridge 3.0.0 at 90,000 lines.]"
-        f"({EXPERTSI_URL}#where-br-comes-from)"
-    )
-    rows = ["| Project | Size | Lines |", "| --- | ---: | ---: |"]
-    for rank, project in enumerate(projects, 1):
-        count = project["lines"]
-        bar = project_bar_path(rank).as_posix()
-        image = f'<img src="{bar}" width="{BAR_WIDTH}" height="8" alt="">'
-        rows.append(f"| {project_label(project)}<br>{image} | {display(count)} | {count:,} |")
-    return "\n\n".join((picture, explanation, "\n".join(rows)))
+def profile_block(view):
+    parts = render_profile_assets(view)
+    rows = [f"<div>{picture(name, end - start, label, link)}</div>"
+            for name, start, end, label, link in parts]
+    remaining = view["projects"][PROJECT_LIMIT:]
+    if remaining:
+        rows.append("")
+        rows.extend(f"- {project_label(project)} · {display(project['lines'])}" for project in remaining)
+    return "\n".join(rows)
 
 
 def main():
@@ -189,17 +237,8 @@ def main():
 
     index = Path(os.environ["RUNNER_TEMP"]) / "expertbr-public-projects.md"
     index.write_text(public_index(view["projects"]), encoding="utf-8", newline="\n")
-    render_project_bars(view["projects"])
     readme = Path("README.md")
-    readme.write_bytes(update_readme_bytes(readme.read_bytes(), profile_block(view["projects"])))
-
-    for theme in ("light", "dark"):
-        svg = render_card(view, "overview", {
-            "theme": f"github-{theme}", "title": "ExpertXDA · Codebase",
-            "width": 640, "padding": 24, "gap": 8,
-            "sections": ["hero", "metrics"], "metrics": ["lines", "projects"],
-        })
-        Path(f"expertbr/overview-{theme}.svg").write_text(svg, encoding="utf-8", newline="\n")
+    readme.write_bytes(update_readme_bytes(readme.read_bytes(), profile_block(view)))
 
 
 if __name__ == "__main__":
