@@ -5,6 +5,7 @@ import json
 import os
 import shlex
 import subprocess
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
@@ -35,18 +36,40 @@ def github(path, token):
         return json.load(response)
 
 
-def public_sources(token):
+def github_pages(path, token):
     page = 1
+    separator = "&" if "?" in path else "?"
     while True:
-        rows = github(f"users/{OWNER}/repos?type=owner&per_page=100&page={page}", token)
-        for row in rows:
-            name = row["name"]
-            if row["private"] or row["owner"]["login"] != OWNER or name.casefold() == OWNER.casefold():
-                continue
-            yield row["full_name"], name
+        rows = github(f"{path}{separator}per_page=100&page={page}", token)
+        yield from rows
         if len(rows) < 100:
             return
         page += 1
+
+
+def public_sources(token):
+    for row in github_pages(f"users/{OWNER}/repos?type=owner", token):
+        name = row["name"]
+        if row["private"] or row["owner"]["login"] != OWNER or name.casefold() == OWNER.casefold():
+            continue
+        yield row["full_name"], name
+
+
+def latest_public_release(repo, token):
+    published = (
+        row for row in github_pages(f"repos/{repository(repo)}/releases", token)
+        if not row["draft"] and row["published_at"] and row["tag_name"]
+    )
+    return max(
+        published, key=lambda row: (datetime.fromisoformat(row["published_at"]), row["id"]), default=None
+    )
+
+
+def card_name(project):
+    release = project.get("release")
+    if not release:
+        return project["name"]
+    return f"{project['name']} · {release}"
 
 
 def private_tree(root, index, item, known_hosts):
@@ -182,13 +205,17 @@ def render_profile_assets(view):
 
 
 def profile_block(view):
-    parts = render_profile_assets(view)
+    card_view = {**view, "projects": [{**project, "name": card_name(project)} for project in view["projects"]]}
+    parts = render_profile_assets(card_view)
     rows = [f"<div>{picture(name, end - start, label, link)}</div>"
             for name, start, end, label, link in parts]
     remaining = view["projects"][PROJECT_LIMIT:]
     if remaining:
         rows.append("")
-        rows.extend(f"- {project_label(project)} · {display(project['lines'])}" for project in remaining)
+        for project in remaining:
+            release = project.get("release")
+            version = f" · <code>{html.escape(release)}</code>" if release else ""
+            rows.append(f"- {project_label(project)}{version} · {display(project['lines'])}")
     return "\n".join(rows)
 
 
@@ -199,8 +226,17 @@ def main():
         raise ValueError("The four approved private sources must be configured")
     public = dict(public_sources(token))
     public_paths = {repo.casefold() for repo in public}
-    sources = [{"name": name, "source": {"kind": "github", "location": repo, "private": False}}
-               for repo, name in sorted(public.items())]
+    releases = {}
+    sources = []
+    for repo, name in sorted(public.items()):
+        source = {"kind": "github", "location": repo, "private": False}
+        release = latest_public_release(repo, token)
+        if release:
+            tag = release["tag_name"]
+            source["ref"] = f"refs/tags/{tag}"
+            releases[f"https://github.com/{repo}"] = tag
+            print(f"{name}: measuring public release {tag}")
+        sources.append({"name": name, "source": source})
     with TemporaryDirectory(prefix="expertbr-profile-") as directory:
         root = Path(directory)
         known_hosts = root / "known_hosts"
@@ -228,7 +264,10 @@ def main():
         raise RuntimeError("The profile card requires a complete measurement")
     view["projects"].sort(key=lambda row: (-row["lines"], row["name"].casefold()))
     for project in view["projects"]:
-        print(f"{project['name']}: {project['lines']:,} physical lines")
+        release = releases.get(project.get("link"))
+        if release:
+            project["release"] = release
+        print(f"{card_name(project)}: {project['lines']:,} physical lines")
     print(f"Total: {view['summary']['lines']:,} physical lines across {view['summary']['projects']} projects")
 
     verified_links = {row["link"] for row in view["projects"] if "link" in row}
