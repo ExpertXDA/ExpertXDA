@@ -1,0 +1,67 @@
+name: Update ExpertBr profile card
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: expertbr-profile
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'ExpertXDA/ExpertXDA' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPERTBR_REV: 531b0d93e32a348e462f951c72926d828633f9b9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install ExpertBr
+        run: |
+          set -euo pipefail
+          engine="$RUNNER_TEMP/expertbr-engine"
+          git init --quiet "$engine"
+          git -C "$engine" fetch --quiet --depth=1 https://github.com/ExpertXDA/ExpertBr.git "$EXPERTBR_REV"
+          git -C "$engine" checkout --quiet --detach FETCH_HEAD
+          python -m pip install "$engine"
+      - name: Measure source repositories
+        env:
+          EXPERTBR_PRIVATE_SOURCES: ${{ secrets.EXPERTBR_PRIVATE_SOURCES }}
+          EXPERTBR_API_TOKEN: ${{ github.token }}
+        run: python .github/scripts/update_expertbr.py
+      - name: Publish SVGs to the profile
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- expertbr/overview-light.svg expertbr/overview-dark.svg
+          if git diff --cached --quiet; then
+            echo "Profile card is up to date."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Update ExpertBr profile measurements'
+          auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader
+          export GIT_CONFIG_VALUE_0="Authorization: Basic $auth"
+          for attempt in 1 2 3; do
+            git fetch --quiet origin main
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                rebase --quiet FETCH_HEAD
+            if git push --quiet origin HEAD:refs/heads/main; then
+              echo "Published profile commit $(git rev-parse HEAD)."
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          exit 1
