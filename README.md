@@ -1,25 +1,20 @@
 # ExpertX_DA
 
 <!-- expertbr:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="expertbr/overview-dark.svg">
-  <img alt="ExpertXDA project totals measured by ExpertBr" src="expertbr/overview-light.svg">
-</picture>
-
-[**Br (Bridge)** comes from the original estimate of ExpertBridge 3.0.0 at 90,000 lines.](https://github.com/ExpertXDA/ExpertBr/blob/main/docs/EXPERTSI.md#where-br-comes-from)
-
-| Project | Size | Lines |
-| --- | ---: | ---: |
-| ExpertMagic<br><img src="expertbr/bars/project-01.svg" width="176" height="8" alt=""> | 2.48 Br | 223,214 |
-| [ExpertBridge-3](https://github.com/ExpertXDA/ExpertBridge-3)<br><img src="expertbr/bars/project-02.svg" width="176" height="8" alt=""> | 1.05 Br | 94,546 |
-| [ExpertPvP](https://github.com/ExpertXDA/ExpertPvP)<br><img src="expertbr/bars/project-03.svg" width="176" height="8" alt=""> | 525.77 mBr | 47,319 |
-| flash-speedrun<br><img src="expertbr/bars/project-04.svg" width="176" height="8" alt=""> | 405.60 mBr | 36,504 |
-| ExpertTowns<br><img src="expertbr/bars/project-05.svg" width="176" height="8" alt=""> | 201.11 mBr | 18,100 |
-| ExpertChat<br><img src="expertbr/bars/project-06.svg" width="176" height="8" alt=""> | 128.28 mBr | 11,545 |
-| [PatPat-Plugin-Folia](https://github.com/ExpertXDA/PatPat-Plugin-Folia)<br><img src="expertbr/bars/project-07.svg" width="176" height="8" alt=""> | 102.66 mBr | 9,239 |
-| [ExpertBr](https://github.com/ExpertXDA/ExpertBr)<br><img src="expertbr/bars/project-08.svg" width="176" height="8" alt=""> | 53.00 mBr | 4,770 |
-| [CustomTrader](https://github.com/ExpertXDA/CustomTrader)<br><img src="expertbr/bars/project-09.svg" width="176" height="8" alt=""> | 10.86 mBr | 977 |
-| [LudoPlugin](https://github.com/ExpertXDA/LudoPlugin)<br><img src="expertbr/bars/project-10.svg" width="176" height="8" alt=""> | 8.46 mBr | 761 |
-| [AsincTeleport](https://github.com/ExpertXDA/AsincTeleport)<br><img src="expertbr/bars/project-11.svg" width="176" height="8" alt=""> | 6.04 mBr | 544 |
-| [SnowParticle](https://github.com/ExpertXDA/SnowParticle)<br><img src="expertbr/bars/project-12.svg" width="176" height="8" alt=""> | 2.62 mBr | 236 |
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/title-dark.svg"><img src="expertbr/parts/title-light.svg" width="640" height="48" align="top" alt="ExpertXDA · Codebase"></picture></div>
+<div><a href="https://github.com/ExpertXDA/ExpertBr/blob/main/docs/EXPERTSI.md#where-br-comes-from"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/bridge-dark.svg"><img src="expertbr/parts/bridge-light.svg" width="640" height="27" align="top" alt="Br (Bridge) is based on ExpertBridge 3.0.0’s estimated 90,000 lines."></picture></a></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/totals-dark.svg"><img src="expertbr/parts/totals-light.svg" width="640" height="166" align="top" alt="4.98 Br, 447,755 lines, 12 projects"></picture></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-01-dark.svg"><img src="expertbr/parts/project-01-light.svg" width="640" height="35" align="top" alt="ExpertMagic · 2.48 Br"></picture></div>
+<div><a href="https://github.com/ExpertXDA/ExpertBridge-3"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-02-dark.svg"><img src="expertbr/parts/project-02-light.svg" width="640" height="35" align="top" alt="ExpertBridge-3 · 1.05 Br"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/ExpertPvP"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-03-dark.svg"><img src="expertbr/parts/project-03-light.svg" width="640" height="35" align="top" alt="ExpertPvP · 525.77 mBr"></picture></a></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-04-dark.svg"><img src="expertbr/parts/project-04-light.svg" width="640" height="35" align="top" alt="flash-speedrun · 405.60 mBr"></picture></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-05-dark.svg"><img src="expertbr/parts/project-05-light.svg" width="640" height="35" align="top" alt="ExpertTowns · 201.11 mBr"></picture></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-06-dark.svg"><img src="expertbr/parts/project-06-light.svg" width="640" height="35" align="top" alt="ExpertChat · 128.28 mBr"></picture></div>
+<div><a href="https://github.com/ExpertXDA/PatPat-Plugin-Folia"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-07-dark.svg"><img src="expertbr/parts/project-07-light.svg" width="640" height="35" align="top" alt="PatPat-Plugin-Folia · 102.66 mBr"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/ExpertBr"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-08-dark.svg"><img src="expertbr/parts/project-08-light.svg" width="640" height="35" align="top" alt="ExpertBr · 53.00 mBr"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/CustomTrader"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-09-dark.svg"><img src="expertbr/parts/project-09-light.svg" width="640" height="35" align="top" alt="CustomTrader · 10.86 mBr"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/LudoPlugin"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-10-dark.svg"><img src="expertbr/parts/project-10-light.svg" width="640" height="35" align="top" alt="LudoPlugin · 8.46 mBr"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/AsincTeleport"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-11-dark.svg"><img src="expertbr/parts/project-11-light.svg" width="640" height="35" align="top" alt="AsincTeleport · 6.04 mBr"></picture></a></div>
+<div><a href="https://github.com/ExpertXDA/SnowParticle"><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/project-12-dark.svg"><img src="expertbr/parts/project-12-light.svg" width="640" height="35" align="top" alt="SnowParticle · 2.62 mBr"></picture></a></div>
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="expertbr/parts/footer-dark.svg"><img src="expertbr/parts/footer-light.svg" width="640" height="40" align="top" alt="Physical lines · ExpertSI/1"></picture></div>
 <!-- expertbr:end -->
