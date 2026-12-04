@@ -111,7 +111,7 @@ def main():
     for theme in ("light", "dark"):
         svg = render_card(view, "overview", {
             "theme": f"github-{theme}", "title": "ExpertXDA · Codebase",
-            "subtitle": "1 Br = 90,000 lines", "width": 640, "padding": 24, "gap": 8,
+            "subtitle": "Br (Bridge) is based on ExpertBridge 3.0.0’s estimated 90,000 lines.", "width": 640, "padding": 24, "gap": 8,
             "sections": ["hero", "metrics", "projects"], "metrics": ["lines", "projects"], "limit": 20,
         })
         Path(f"expertbr/overview-{theme}.svg").write_text(svg, encoding="utf-8", newline="\n")
