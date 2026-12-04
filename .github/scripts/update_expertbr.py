@@ -11,12 +11,14 @@ from urllib.request import Request, urlopen
 from expertbr.analytics import History, portfolio, scan_project
 from expertbr.models import normalize, repository
 from expertbr.publish import update_readme_bytes
-from expertbr.render import render_card
+from expertbr.render import THEMES, render_card
 from expertbr.si import display
 from expertbr.sources import SourceError, git_environment
 
 OWNER = "ExpertXDA"
 EXPERTSI_URL = "https://github.com/ExpertXDA/ExpertBr/blob/main/docs/EXPERTSI.md"
+BAR_DIR = Path("expertbr/bars")
+BAR_WIDTH = 176
 PRIVATE_NAMES = {"ExpertMagic", "ExpertChat", "ExpertTowns", "flash-speedrun"}
 
 
@@ -89,6 +91,39 @@ def public_index(projects):
     return "\n".join(f"- {project_label(project)}" for project in projects if "link" in project) + "\n"
 
 
+def project_bar_path(rank):
+    return BAR_DIR / f"project-{rank:02d}.svg"
+
+
+def project_bar_svg(lines, maximum, rank):
+    light = THEMES["github-light"]
+    dark = THEMES["github-dark"]
+    color_index = 4 + (rank - 1) % (len(light) - 4)
+    fill_width = max(1.0, BAR_WIDTH * lines / maximum) if lines else 0
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{BAR_WIDTH}" height="8" viewBox="0 0 {BAR_WIDTH} 8">'
+        '<style>@media (prefers-color-scheme: dark) {'
+        f'.track{{fill:{dark[3]}}}.fill{{fill:{dark[color_index]}}}'
+        '}</style>'
+        f'<rect class="track" y="1" width="{BAR_WIDTH}" height="6" rx="3" fill="{light[3]}"/>'
+        f'<rect class="fill" y="1" width="{fill_width:.3f}" height="6" rx="3" fill="{light[color_index]}"/>'
+        '</svg>\n'
+    )
+
+
+def render_project_bars(projects):
+    BAR_DIR.mkdir(parents=True, exist_ok=True)
+    maximum = max((project["lines"] for project in projects), default=0) or 1
+    current = set()
+    for rank, project in enumerate(projects, 1):
+        path = project_bar_path(rank)
+        path.write_text(project_bar_svg(project["lines"], maximum, rank), encoding="utf-8", newline="\n")
+        current.add(path)
+    for path in BAR_DIR.glob("project-*.svg"):
+        if path not in current and path.stem.removeprefix("project-").isdigit():
+            path.unlink()
+
+
 def profile_block(projects):
     picture = (
         '<picture>\n'
@@ -101,9 +136,11 @@ def profile_block(projects):
         f"({EXPERTSI_URL}#where-br-comes-from)"
     )
     rows = ["| Project | Size | Lines |", "| --- | ---: | ---: |"]
-    for project in projects:
+    for rank, project in enumerate(projects, 1):
         count = project["lines"]
-        rows.append(f"| {project_label(project)} | {display(count)} | {count:,} |")
+        bar = project_bar_path(rank).as_posix()
+        image = f'<img src="{bar}" width="{BAR_WIDTH}" height="8" alt="">'
+        rows.append(f"| {project_label(project)}<br>{image} | {display(count)} | {count:,} |")
     return "\n\n".join((picture, explanation, "\n".join(rows)))
 
 
@@ -152,6 +189,7 @@ def main():
 
     index = Path(os.environ["RUNNER_TEMP"]) / "expertbr-public-projects.md"
     index.write_text(public_index(view["projects"]), encoding="utf-8", newline="\n")
+    render_project_bars(view["projects"])
     readme = Path("README.md")
     readme.write_bytes(update_readme_bytes(readme.read_bytes(), profile_block(view["projects"])))
 

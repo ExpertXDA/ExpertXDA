@@ -47,7 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add -- README.md expertbr/overview-light.svg expertbr/overview-dark.svg
+          git add -A -- README.md expertbr/overview-light.svg expertbr/overview-dark.svg expertbr/bars
           if git diff --cached --quiet; then
             echo "Profile card is up to date."
             exit 0
