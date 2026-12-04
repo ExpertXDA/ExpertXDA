@@ -38,12 +38,16 @@ jobs:
           EXPERTBR_PRIVATE_SOURCES: ${{ secrets.EXPERTBR_PRIVATE_SOURCES }}
           EXPERTBR_API_TOKEN: ${{ github.token }}
         run: python .github/scripts/update_expertbr.py
-      - name: Publish SVGs to the profile
+      - name: Sync the ExpertSI public-project index
+        env:
+          EXPERTBR_DOCS_SSH_KEY: ${{ secrets.EXPERTBR_DOCS_SSH_KEY }}
+        run: python .github/scripts/sync_expertsi.py
+      - name: Publish the card and project links
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add -- expertbr/overview-light.svg expertbr/overview-dark.svg
+          git add -- README.md expertbr/overview-light.svg expertbr/overview-dark.svg
           if git diff --cached --quiet; then
             echo "Profile card is up to date."
             exit 0
