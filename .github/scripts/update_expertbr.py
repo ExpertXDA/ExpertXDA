@@ -11,6 +11,8 @@ from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
+from expertblockbench_contribution import REPOSITORY as EXPERTBLOCKBENCH, scan_contribution
+
 from expertbr.analytics import History, portfolio, scan_project
 from expertbr.models import normalize, repository
 from expertbr.publish import update_readme_bytes
@@ -231,8 +233,6 @@ def main():
     sources = []
     for repo, name in sorted(public.items()):
         source = {"kind": "github", "location": repo, "private": False}
-        if repo.casefold() == f"{OWNER.casefold()}/expertblockbench":
-            source["directory"] = "plugins/expert-blockbench"
         release = latest_public_release(repo, token)
         if release:
             tag = release["tag_name"]
@@ -258,7 +258,10 @@ def main():
         history = History(root / "history.sqlite3")
         for project in config["projects"]:
             try:
-                scan_project(project, history)
+                if project["source"]["location"].casefold() == EXPERTBLOCKBENCH.casefold():
+                    scan_contribution(project, history)
+                else:
+                    scan_project(project, history)
             except (SourceError, OSError):
                 raise RuntimeError(f"Measurement failed for {project['name']}") from None
         view = portfolio(config, history.records())
