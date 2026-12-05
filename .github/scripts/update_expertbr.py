@@ -231,6 +231,8 @@ def main():
     sources = []
     for repo, name in sorted(public.items()):
         source = {"kind": "github", "location": repo, "private": False}
+        if repo.casefold() == f"{OWNER.casefold()}/expertblockbench":
+            source["directory"] = "plugins/expert-blockbench"
         release = latest_public_release(repo, token)
         if release:
             tag = release["tag_name"]
