@@ -19,6 +19,7 @@ from expertbr.si import display
 from expertbr.sources import SourceError, git_environment
 
 OWNER = "ExpertXDA"
+EXCLUDED_PUBLIC_REPOSITORIES = {OWNER.casefold(), "expertbridge-3"}
 EXPERTSI_URL = "https://github.com/ExpertXDA/ExpertBr/blob/main/docs/EXPERTSI.md"
 CARD_WIDTH = 640
 PROJECT_LIMIT = 20
@@ -50,7 +51,7 @@ def github_pages(path, token):
 def public_sources(token):
     for row in github_pages(f"users/{OWNER}/repos?type=owner", token):
         name = row["name"]
-        if row["private"] or row["owner"]["login"] != OWNER or name.casefold() == OWNER.casefold():
+        if row["private"] or row["owner"]["login"] != OWNER or name.casefold() in EXCLUDED_PUBLIC_REPOSITORIES:
             continue
         yield row["full_name"], name
 
