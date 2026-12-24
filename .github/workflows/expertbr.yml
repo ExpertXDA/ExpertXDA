@@ -38,6 +38,7 @@ jobs:
       - name: Measure source repositories
         env:
           EXPERTBR_PRIVATE_SOURCES: ${{ secrets.EXPERTBR_PRIVATE_SOURCES }}
+          EXPERTBR_OUTSAFE_SOURCE: ${{ secrets.EXPERTBR_OUTSAFE_SOURCE }}
           EXPERTBR_API_TOKEN: ${{ github.token }}
         run: python .github/scripts/update_expertbr.py
       - name: Sync the ExpertSI public-project index

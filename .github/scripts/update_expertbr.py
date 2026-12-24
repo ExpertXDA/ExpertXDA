@@ -27,7 +27,7 @@ CARD_WIDTH = 640
 PROJECT_LIMIT = 20
 PROJECT_HEIGHT = 35
 BRIDGE_NOTE = "Br (Bridge) is based on ExpertBridge 3.0.0’s estimated 90,000 lines."
-PRIVATE_NAMES = {"ExpertMagic", "ExpertChat", "ExpertTowns", "flash-speedrun"}
+PRIVATE_NAMES = {"ExpertMagic", "ExpertChat", "ExpertTowns", "flash-speedrun", "Outsafe"}
 
 
 def github(path, token):
@@ -224,9 +224,13 @@ def profile_block(view):
 
 def main():
     private = json.loads(os.environ.pop("EXPERTBR_PRIVATE_SOURCES", "[]"))
+    outsafe = json.loads(os.environ.pop("EXPERTBR_OUTSAFE_SOURCE", "null"))
+    if not isinstance(outsafe, dict) or outsafe.get("name") != "Outsafe":
+        raise ValueError("The approved Outsafe source must be configured")
+    private.append(outsafe)
     token = os.environ.pop("EXPERTBR_API_TOKEN", "")
     if len(private) != len(PRIVATE_NAMES) or {item["name"] for item in private} != PRIVATE_NAMES:
-        raise ValueError("The four approved private sources must be configured")
+        raise ValueError("The five approved private sources must be configured")
     public = dict(public_sources(token))
     public_paths = {repo.casefold() for repo in public}
     releases = {}
